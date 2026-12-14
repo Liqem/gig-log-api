@@ -1,0 +1,36 @@
+# Starts PostgreSQL and the API together: docker compose up --build
+# Optional settings can go in a .env file next to this one (see .env.example).
+name: gig-log
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: giglog
+      POSTGRES_USER: giglog
+      # Local development default only. Set POSTGRES_PASSWORD in .env to change it.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-giglog}
+    volumes:
+      - giglog-data:/var/lib/postgresql/data
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U giglog -d giglog"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__GigLog: "Host=db;Port=5432;Database=giglog;Username=giglog;Password=${POSTGRES_PASSWORD:-giglog}"
+      Database__MigrateOnStartup: "true"
+      Database__SeedSampleData: "${SEED_SAMPLE_DATA:-true}"
+    ports:
+      - "${API_PORT:-8080}:8080"
+
+volumes:
+  giglog-data:
