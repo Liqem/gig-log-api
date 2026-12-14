@@ -23,3 +23,10 @@ csharp_style_var_when_type_is_apparent = true:suggestion
 # Generated EF Core migrations are left as the tool writes them.
 [src/GigLog.Infrastructure/Persistence/Migrations/*.cs]
 generated_code = true
+
+# Queries in the repositories are translated to SQL by EF Core, where ToLower() becomes
+# PostgreSQL's lower(). The culture-related .NET string rules do not apply there.
+[src/GigLog.Infrastructure/Persistence/Repositories/*.cs]
+dotnet_diagnostic.CA1304.severity = none
+dotnet_diagnostic.CA1311.severity = none
+dotnet_diagnostic.CA1862.severity = none
