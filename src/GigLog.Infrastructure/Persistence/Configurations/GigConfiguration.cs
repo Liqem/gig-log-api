@@ -20,7 +20,10 @@ internal sealed class GigConfiguration : IEntityTypeConfiguration<Gig>
 
         builder.HasMany(g => g.Artists)
             .WithMany()
-            .UsingEntity(join => join.ToTable("gig_artists"));
+            .UsingEntity<Dictionary<string, object>>(
+                "gig_artists",
+                artist => artist.HasOne<Artist>().WithMany().HasForeignKey("artist_id"),
+                gig => gig.HasOne<Gig>().WithMany().HasForeignKey("gig_id"));
         builder.Navigation(g => g.Artists).UsePropertyAccessMode(PropertyAccessMode.Field);
 
         builder.HasIndex(g => g.Date);
