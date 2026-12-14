@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build-and-test:
+    name: Build, test and scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Check formatting
+        run: dotnet format --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build --configuration Release --no-restore
+
+      - name: Scan dependencies for known vulnerabilities
+        run: |
+          dotnet list package --vulnerable --include-transitive 2>&1 | tee vulnerable.txt
+          if grep -q "has the following vulnerable packages" vulnerable.txt; then
+            echo "::error::Vulnerable packages found"
+            exit 1
+          fi
+
+      - name: Unit tests
+        run: >
+          dotnet test tests/GigLog.UnitTests --configuration Release --no-build
+          --settings coverlet.runsettings --collect:"XPlat Code Coverage"
+          --results-directory coverage/unit --logger "console;verbosity=normal"
+
+      - name: Integration tests (PostgreSQL in Testcontainers)
+        run: >
+          dotnet test tests/GigLog.IntegrationTests --configuration Release --no-build
+          --settings coverlet.runsettings --collect:"XPlat Code Coverage"
+          --results-directory coverage/integration --logger "console;verbosity=normal"
+
+      - name: Coverage report
+        if: always()
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool
+          reportgenerator -reports:"coverage/**/coverage.cobertura.xml" -targetdir:coverage/report -reporttypes:"MarkdownSummaryGithub;TextSummary"
+          cat coverage/report/Summary.txt
+          cat coverage/report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: coverage
+          path: coverage/report
+
+  docker:
+    name: Docker image and compose smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build image
+        run: docker build --tag gig-log-api:ci .
+
+      - name: Start the stack with docker compose
+        run: docker compose up --detach --build --wait --wait-timeout 180
+
+      - name: Smoke test
+        run: |
+          curl --fail --silent http://localhost:8080/health
+          echo
+          curl --fail --silent "http://localhost:8080/api/gigs?pageSize=2"
+          echo
+          curl --fail --silent http://localhost:8080/api/stats
+          echo
+          curl --fail --silent --output /dev/null http://localhost:8080/openapi/v1.json
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down --volumes
