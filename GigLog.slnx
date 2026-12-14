@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GigLog.Api/GigLog.Api.csproj" />
+    <Project Path="src/GigLog.Application/GigLog.Application.csproj" />
+    <Project Path="src/GigLog.Domain/GigLog.Domain.csproj" />
+    <Project Path="src/GigLog.Infrastructure/GigLog.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GigLog.IntegrationTests/GigLog.IntegrationTests.csproj" />
+    <Project Path="tests/GigLog.UnitTests/GigLog.UnitTests.csproj" />
+  </Folder>
+</Solution>
