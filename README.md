@@ -4,7 +4,7 @@
 
 A small, production-style REST API for a personal gig log: the concerts I have been to, who played, where, and how good they were. Built with ASP.NET Core on .NET 10, Entity Framework Core and PostgreSQL, and runs with one command.
 
-**In two minutes:** four layers (API, Application, Domain, Infrastructure) with dependency injection; CRUD for artists, venues and gigs; filtering and paging; a stats endpoint; FluentValidation with RFC 7807 problem details; OpenAPI with Swagger UI; a health check; Docker Compose for the API plus PostgreSQL. 68 unit tests and 32 integration tests against a real PostgreSQL (Testcontainers) all pass in CI, with 97.4% line coverage.
+**In two minutes:** four layers (API, Application, Domain, Infrastructure) with dependency injection; CRUD for artists, venues and gigs; filtering and paging; a stats endpoint; FluentValidation with RFC 7807 problem details; OpenAPI with Swagger UI; a health check; Docker Compose for the API plus PostgreSQL. 74 unit tests and 38 integration tests against a real PostgreSQL (Testcontainers) all pass in CI, with 97.5% line coverage.
 
 ## Run it
 
@@ -26,7 +26,7 @@ To run the API outside Docker (needs the .NET 10 SDK), start only the database a
 
 ```bash
 docker compose up db -d
-dotnet run --project src/GigLog.Api      # http://localhost:5000 by default
+dotnet run --project src/GigLog.Api      # then open http://localhost:5000/swagger
 ```
 
 ## What it does
@@ -44,11 +44,11 @@ dotnet run --project src/GigLog.Api      # http://localhost:5000 by default
 | `GET /health` | `Healthy` when the database is reachable, 503 otherwise |
 | `GET /openapi/v1.json`, `GET /swagger` | OpenAPI document and Swagger UI |
 
-Rules: a gig has one venue, at least one artist, a date that is not in the future, a rating from 1 to 5 and optional notes. Artist names are unique, as are venue name and city pairs, ignoring case.
+Rules: a gig has one venue, at least one artist, a date from 1900 to today, a rating from 1 to 5 and optional notes. Artist names are unique, as are venue name and city pairs, ignoring case.
 
 ## Example requests
 
-These responses were captured from the Docker Compose smoke test in CI, running against the sample data.
+The two `GET` responses were captured from the Docker Compose smoke test in CI, running against the sample data. The validation error further down came from a local run.
 
 ```bash
 curl "http://localhost:8080/api/gigs?pageSize=2"
@@ -188,10 +188,10 @@ Results from the CI run on GitHub Actions (`ubuntu-latest`, .NET 10):
 
 | Check | Result |
 |-------|--------|
-| Unit tests (`GigLog.UnitTests`) | 68 passed, 0 failed |
-| Integration tests (`GigLog.IntegrationTests`, PostgreSQL 17 in Testcontainers) | 32 passed, 0 failed |
-| Line coverage, unit and integration combined | 97.4% (573 of 588 lines) |
-| Branch coverage | 89.7% (61 of 68 branches) |
+| Unit tests (`GigLog.UnitTests`) | 74 passed, 0 failed |
+| Integration tests (`GigLog.IntegrationTests`, PostgreSQL 17 in Testcontainers) | 38 passed, 0 failed |
+| Line coverage, unit and integration combined | 97.5% (593 of 608 lines) |
+| Branch coverage | 90% (63 of 70 branches) |
 | `dotnet list package --vulnerable --include-transitive` | no vulnerable packages |
 | `dotnet format --verify-no-changes` | clean |
 | Docker image build and `docker compose up --wait` smoke test | passed |
@@ -205,6 +205,12 @@ dotnet test tests/GigLog.UnitTests
 dotnet test tests/GigLog.IntegrationTests    # needs Docker for Testcontainers
 dotnet test --settings coverlet.runsettings --collect:"XPlat Code Coverage"
 ```
+
+## Known limits
+
+- **No authentication or rate limiting.** It is a single-user demo, so Docker Compose publishes the API and the database on `127.0.0.1` only. Add authentication before hosting it anywhere.
+- **Migrations run when the API starts.** With several instances, they should be a separate deployment step.
+- **"Today" is the UTC date.** Just after midnight in a timezone ahead of UTC, a gig from that day is rejected until UTC catches up.
 
 ## Licence
 
