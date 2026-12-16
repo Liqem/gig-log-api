@@ -34,6 +34,7 @@ jobs:
 
       - name: Scan dependencies for known vulnerabilities
         run: |
+          set -o pipefail # without this, a scan that fails to run would look like a clean one
           dotnet list package --vulnerable --include-transitive 2>&1 | tee vulnerable.txt
           if grep -q "has the following vulnerable packages" vulnerable.txt; then
             echo "::error::Vulnerable packages found"
