@@ -51,7 +51,46 @@ public class InfrastructureTests(GigLogApiFactory factory) : ApiTestBase(factory
         await using var scope = Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<GigLogDbContext>();
         db.Artists.Add(new Artist("Twin"));
-        db.Artists.Add(new Artist("Twin"));
+        db.Artists.Add(new Artist("TWIN"));
+
+        await Assert.ThrowsAsync<ConflictException>(() => ((IUnitOfWork)db).SaveChangesAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ADuplicateVenueThatSlipsPastTheServiceCheckIsStillAConflict()
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<GigLogDbContext>();
+        db.Venues.Add(new Venue("Hall", "Leeds"));
+        db.Venues.Add(new Venue("HALL", "leeds"));
+
+        await Assert.ThrowsAsync<ConflictException>(() => ((IUnitOfWork)db).SaveChangesAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task DeletingAnArtistThatJustJoinedAGigIsAConflictAndKeepsTheLineUp()
+    {
+        // Simulates a gig being logged between the "is it in use" check and the delete.
+        var artist = await CreateArtistAsync("Band");
+        var gig = await CreateGigAsync(await CreateVenueAsync("Hall"), [artist], new DateOnly(2024, 1, 1));
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<GigLogDbContext>();
+        db.Artists.Remove((await db.Artists.FindAsync(artist.Id))!);
+
+        await Assert.ThrowsAsync<ConflictException>(() => ((IUnitOfWork)db).SaveChangesAsync(CancellationToken.None));
+
+        var stored = await Client.GetFromJsonAsync<GigResponse>($"/api/gigs/{gig.Id}");
+        Assert.Equal("Band", Assert.Single(stored!.Artists).Name);
+    }
+
+    [Fact]
+    public async Task DeletingARecordThatAnotherRequestJustDeletedIsAConflict()
+    {
+        var artist = await CreateArtistAsync("Band");
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<GigLogDbContext>();
+        db.Artists.Remove((await db.Artists.FindAsync(artist.Id))!);
+        await Client.DeleteAsync(new Uri($"/api/artists/{artist.Id}", UriKind.Relative));
 
         await Assert.ThrowsAsync<ConflictException>(() => ((IUnitOfWork)db).SaveChangesAsync(CancellationToken.None));
     }

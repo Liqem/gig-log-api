@@ -11,6 +11,8 @@ internal sealed class ArtistConfiguration : IEntityTypeConfiguration<Artist>
     {
         builder.HasKey(a => a.Id);
         builder.Property(a => a.Name).HasMaxLength(Artist.MaxNameLength).IsRequired();
-        builder.HasIndex(a => a.Name).IsUnique();
+
+        // The unique index is on lower(name). EF Core cannot model an index on an expression,
+        // so it is created with SQL in the ProtectNamesAndLineUps migration.
     }
 }

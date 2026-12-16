@@ -22,7 +22,7 @@ internal sealed class GigConfiguration : IEntityTypeConfiguration<Gig>
             .WithMany()
             .UsingEntity<Dictionary<string, object>>(
                 "gig_artists",
-                artist => artist.HasOne<Artist>().WithMany().HasForeignKey("artist_id"),
+                artist => artist.HasOne<Artist>().WithMany().HasForeignKey("artist_id").OnDelete(DeleteBehavior.Restrict),
                 gig => gig.HasOne<Gig>().WithMany().HasForeignKey("gig_id"));
         builder.Navigation(g => g.Artists).UsePropertyAccessMode(PropertyAccessMode.Field);
 

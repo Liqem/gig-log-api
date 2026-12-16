@@ -12,6 +12,8 @@ internal sealed class VenueConfiguration : IEntityTypeConfiguration<Venue>
         builder.HasKey(v => v.Id);
         builder.Property(v => v.Name).HasMaxLength(Venue.MaxNameLength).IsRequired();
         builder.Property(v => v.City).HasMaxLength(Venue.MaxCityLength).IsRequired();
-        builder.HasIndex(v => new { v.Name, v.City }).IsUnique();
+
+        // The unique index is on (lower(name), lower(city)). EF Core cannot model an index on an
+        // expression, so it is created with SQL in the ProtectNamesAndLineUps migration.
     }
 }

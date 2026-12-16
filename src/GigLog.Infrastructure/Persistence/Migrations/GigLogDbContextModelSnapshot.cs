@@ -40,10 +40,6 @@ namespace GigLog.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_artists");
 
-                    b.HasIndex("Name")
-                        .IsUnique()
-                        .HasDatabaseName("ix_artists_name");
-
                     b.ToTable("artists", (string)null);
                 });
 
@@ -112,10 +108,6 @@ namespace GigLog.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_venues");
 
-                    b.HasIndex("Name", "City")
-                        .IsUnique()
-                        .HasDatabaseName("ix_venues_name_city");
-
                     b.ToTable("venues", (string)null);
                 });
 
@@ -155,7 +147,7 @@ namespace GigLog.Infrastructure.Persistence.Migrations
                     b.HasOne("GigLog.Domain.Artist", null)
                         .WithMany()
                         .HasForeignKey("artist_id")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_gig_artists_artists_artist_id");
 
