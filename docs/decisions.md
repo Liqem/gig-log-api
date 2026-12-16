@@ -6,7 +6,7 @@ Short records of the main choices in this project: what was chosen, the alternat
 
 - **Chosen:** Domain (entities and rules, no dependencies), Application (use cases, validation, repository interfaces), Infrastructure (EF Core and PostgreSQL), Api (HTTP only). Dependencies point inwards.
 - **Alternatives:** a single project with folders; vertical slices.
-- **Why:** the brief asks for a layered structure, and it lets the business rules be unit tested without a database or web server. For an app this size a single project would also be reasonable.
+- **Why:** it lets the business rules be unit tested without a database or web server. For an app this size a single project would also be reasonable.
 
 ## 2. Minimal APIs instead of controllers
 
@@ -42,17 +42,17 @@ Short records of the main choices in this project: what was chosen, the alternat
 
 - **Chosen:** refuse the delete and explain why.
 - **Alternatives:** cascade delete the gigs; soft delete.
-- **Why:** silently deleting someone's gig history would be surprising, and removing an artist could leave a gig with no artists, which the domain does not allow.
+- **Why:** silently deleting someone's gig history would be surprising, and removing an artist could leave a gig with no artists, which the domain does not allow. The foreign keys use `ON DELETE RESTRICT`, so the database also refuses if a gig is logged between the check and the delete.
 
 ## 8. Names are unique ignoring case, with a database index as a backstop
 
-- **Chosen:** the services check for an existing name (artist) or name plus city (venue) ignoring case, and the database has unique indexes. If two requests race past the check, the unique violation is turned into a 409.
+- **Chosen:** the services check for an existing name (artist) or name plus city (venue) ignoring case, and the database has unique indexes on the lower-cased values (`lower(name)`), so it applies the same rule. If two requests race past the check, the unique violation is turned into a 409.
 - **Alternatives:** database check only; a case-insensitive `citext` column.
 - **Why:** the service check gives a clear error message in the normal case, and the index keeps the data correct under concurrency.
 
-## 9. Gig dates cannot be in the future
+## 9. Gig dates run from 1900 to today
 
-- **Chosen:** the validator rejects dates after today (UTC), using an injected `TimeProvider`.
+- **Chosen:** the validator rejects dates after today (UTC), using an injected `TimeProvider`, and dates before 1900. The lower limit also catches a date left out of the JSON, which would otherwise arrive as 0001-01-01.
 - **Alternatives:** allow any date.
 - **Why:** it is a log of gigs attended. Injecting `TimeProvider` makes the rule unit testable with a fixed clock.
 
@@ -108,4 +108,10 @@ Short records of the main choices in this project: what was chosen, the alternat
 
 - **Chosen:** .NET 10 (the current LTS) with EF Core 10 and Npgsql 10, versions pinned in `Directory.Packages.props`, nullable reference types on, warnings as errors.
 - **Alternatives:** .NET 11 (a standard-term release); per-project package versions.
-- **Why:** LTS is what employers deploy, and one file for versions makes upgrades and vulnerability fixes a one-line change.
+- **Why:** an LTS release gets the longest support, and one file for versions makes upgrades and vulnerability fixes a one-line change.
+
+## 19. No authentication, so Compose only listens on this machine
+
+- **Chosen:** the API has no login, and Docker Compose publishes both ports on `127.0.0.1` only.
+- **Alternatives:** add API keys or JWT authentication; publish on every network interface (the Compose default).
+- **Why:** it is a single-user demo. Anyone who can reach the port can edit the data, and the default database password is in the repository, so neither should be reachable from the network. Authentication is the first thing to add before hosting it.
