@@ -30,6 +30,15 @@ public class ArtistEndpointsTests(GigLogApiFactory factory) : ApiTestBase(factor
     }
 
     [Fact]
+    public async Task ANameWithANullCharacterIsAValidationProblem()
+    {
+        var response = await Client.PostAsJsonAsync("/api/artists", new ArtistRequest("Ba\0nd"));
+
+        var problem = await AssertValidationProblemAsync(response);
+        Assert.Contains("name", problem.Errors.Keys);
+    }
+
+    [Fact]
     public async Task ADuplicateNameIgnoringCaseIsAConflict()
     {
         await CreateArtistAsync("Fontaines D.C.");

@@ -71,6 +71,18 @@ public class GigEndpointsTests(GigLogApiFactory factory) : ApiTestBase(factory)
     }
 
     [Fact]
+    public async Task ADateLeftOutOfTheJsonIsAValidationProblem()
+    {
+        var venue = await CreateVenueAsync("Hall");
+        var artist = await CreateArtistAsync("Band");
+
+        var response = await Client.PostAsJsonAsync("/api/gigs", new { venueId = venue.Id, artistIds = new[] { artist.Id }, rating = 4 });
+
+        var problem = await AssertValidationProblemAsync(response);
+        Assert.Contains("date", problem.Errors.Keys);
+    }
+
+    [Fact]
     public async Task MalformedJsonIsABadRequestProblem()
     {
         using var content = new StringContent("{\"venueId\": ", Encoding.UTF8, "application/json");
@@ -119,6 +131,15 @@ public class GigEndpointsTests(GigLogApiFactory factory) : ApiTestBase(factory)
         Assert.Equal(10, page.Items.Count);
         Assert.Equal(first.AddDays(14), page.Items[0].Date);
         Assert.Equal(first.AddDays(5), page.Items[^1].Date);
+    }
+
+    [Fact]
+    public async Task APageTooLargeToReachIsAValidationProblem()
+    {
+        var response = await Client.GetAsync(new Uri($"/api/gigs?page={int.MaxValue}&pageSize=100", UriKind.Relative));
+
+        var problem = await AssertValidationProblemAsync(response);
+        Assert.Contains("page", problem.Errors.Keys);
     }
 
     [Fact]

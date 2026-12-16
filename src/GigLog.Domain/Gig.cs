@@ -7,6 +7,9 @@ public sealed class Gig
     public const int MaxRating = 5;
     public const int MaxNotesLength = 2000;
 
+    /// <summary>Anything earlier is a typing mistake or a missing value, not a gig someone attended.</summary>
+    public static readonly DateOnly EarliestDate = new(1900, 1, 1);
+
     private readonly List<Artist> _artists = [];
 
     public Gig(Venue venue, IEnumerable<Artist> artists, DateOnly date, int rating, string? notes)
@@ -42,6 +45,11 @@ public sealed class Gig
         if (distinctArtists.Count == 0)
         {
             throw new DomainException("A gig needs at least one artist.");
+        }
+
+        if (date < EarliestDate)
+        {
+            throw new DomainException($"Date cannot be before {EarliestDate:yyyy-MM-dd}.");
         }
 
         if (rating is < MinRating or > MaxRating)

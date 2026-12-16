@@ -4,7 +4,10 @@ using GigLog.Domain;
 
 namespace GigLog.Application.Gigs;
 
-public sealed record GigRequest(int VenueId, IReadOnlyList<int> ArtistIds, DateOnly Date, int Rating, string? Notes);
+public sealed record GigRequest(int VenueId, IReadOnlyList<int> ArtistIds, DateOnly Date, int Rating, string? Notes)
+{
+    public const int MaxArtists = 100;
+}
 
 /// <summary>Filters and paging for listing gigs. Every filter is optional.</summary>
 public sealed record GigQuery(int? ArtistId = null, int? VenueId = null, int? Year = null, int Page = 1, int PageSize = 20)

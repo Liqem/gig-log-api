@@ -37,6 +37,13 @@ public class GigTests
         Assert.Equal("A gig needs at least one artist.", error.Message);
     }
 
+    [Fact]
+    public void RejectsADateBeforeTheEarliestAllowed()
+    {
+        Assert.Throws<DomainException>(() => new Gig(Venue, [Headliner], Gig.EarliestDate.AddDays(-1), 3, null));
+        Assert.Equal(Gig.EarliestDate, new Gig(Venue, [Headliner], Gig.EarliestDate, 3, null).Date);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(6)]

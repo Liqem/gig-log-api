@@ -67,6 +67,44 @@ public class GigServiceTests
         Assert.Contains(error.Errors, e => e.PropertyName == "Date");
     }
 
+    [Fact]
+    public async Task AMissingDateIsRejected()
+    {
+        var error = await Assert.ThrowsAsync<ValidationException>(
+            () => _service.CreateAsync(ValidRequest() with { Date = default }, Ct));
+
+        Assert.Contains(error.Errors, e => e.PropertyName == "Date");
+    }
+
+    [Fact]
+    public async Task NotesWithANullCharacterAreRejected()
+    {
+        var error = await Assert.ThrowsAsync<ValidationException>(
+            () => _service.CreateAsync(ValidRequest() with { Notes = "Lo\0ud" }, Ct));
+
+        Assert.Contains(error.Errors, e => e.PropertyName == "Notes");
+    }
+
+    [Fact]
+    public async Task TooManyArtistsGiveASingleError()
+    {
+        var ids = Enumerable.Repeat(-1, GigRequest.MaxArtists + 1).ToList();
+
+        var error = await Assert.ThrowsAsync<ValidationException>(
+            () => _service.CreateAsync(ValidRequest() with { ArtistIds = ids }, Ct));
+
+        Assert.Equal("A gig can have at most 100 artists.", Assert.Single(error.Errors).ErrorMessage);
+    }
+
+    [Fact]
+    public async Task AMissingLineUpIsRejected()
+    {
+        var error = await Assert.ThrowsAsync<ValidationException>(
+            () => _service.CreateAsync(ValidRequest() with { ArtistIds = null! }, Ct));
+
+        Assert.Equal("A gig needs at least one artist.", Assert.Single(error.Errors).ErrorMessage);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(6)]
@@ -160,6 +198,7 @@ public class GigServiceTests
 
     [Theory]
     [InlineData(0, 20, null, "Page")]
+    [InlineData(int.MaxValue, 100, null, "Page")]
     [InlineData(1, 0, null, "PageSize")]
     [InlineData(1, 101, null, "PageSize")]
     [InlineData(1, 20, 1800, "Year")]
